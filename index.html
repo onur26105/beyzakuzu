@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bir Yeni Mesaj</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; }
+  body{
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(160deg,#fbeff2 0%, #f7e6ea 45%, #f1dbe2 100%);
+    overflow:hidden;
+  }
+
+  .screen{
+    position: fixed; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:24px; text-align:center; padding:24px;
+    opacity:0; pointer-events:none;
+    transform: scale(1.02);
+    transition: opacity .9s ease;   /* sallama anında olsun diye transform geçişi yok */
+  }
+  .screen.on{ opacity:1; pointer-events:auto; transform: scale(1); }
+
+  .cursive{ font-family:"Segoe Script","Brush Script MT",cursive; }
+
+  /* ---------- SCENE 1 : ENVELOPE ---------- */
+  .title1{ font-size: clamp(34px,6vw,58px); color:#c98a9c; font-weight:700; text-shadow:0 2px 6px #f3cfd8; }
+  .sub1{ color:#a17c86; font-size: clamp(16px,2.6vw,24px); font-style:italic; margin-top:6px; }
+
+  .envelope-wrap{ perspective:1200px; margin-top:10px; }
+  .envelope{
+    position:relative; width: min(420px,78vw); height: min(270px,50vw);
+    cursor:pointer; filter: drop-shadow(0 18px 26px rgba(191,120,140,.35));
+  }
+  .env-body{
+    position:absolute; inset:0; border-radius:12px;
+    background: linear-gradient(180deg,#f6c0ca,#f0a9b8);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.4);
+  }
+  .env-crease{
+    position:absolute; left:0; right:0; bottom:0; top:0; pointer-events:none;
+  }
+  .env-crease svg{ display:block; width:100%; height:100%; }
+  .env-flap{
+    position:absolute; left:0; right:0; top:0; height:55%;
+    transform-origin: top center;
+    transition: transform 1s cubic-bezier(.5,-0.5,.4,1.2);
+    z-index:5;
+  }
+  .env-flap svg{ display:block; width:100%; height:100%; }
+  .envelope.open .env-flap{ transform: rotateX(-180deg); z-index:1; }
+
+  .seal{
+    position:absolute; left:50%; top:52%; transform:translate(-50%,-50%);
+    width:66px; height:60px; z-index:7; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(circle at 32% 30%, #ff6b7e, #e34d63);
+    border-radius:50%;
+    box-shadow: 0 6px 14px rgba(160,40,60,.45), 0 0 0 0 rgba(255,90,110,.6);
+    animation: sealPulse 1.7s ease-in-out infinite;
+    transition: transform .4s ease, opacity .6s ease, box-shadow .6s ease;
+  }
+  .seal svg{ width:42px; height:40px; }
+  @keyframes sealPulse{
+    0%,100%{ box-shadow:0 6px 14px rgba(160,40,60,.45), 0 0 0 0 rgba(255,90,110,.55); }
+    50%{ box-shadow:0 6px 14px rgba(160,40,60,.45), 0 0 0 16px rgba(255,90,110,0); }
+  }
+  .envelope.open .seal{ transform:translate(-50%,-50%) scale(.6); opacity:0; }
+
+  .letter-pop{
+    position:absolute; left:6%; right:6%; top:10%; bottom:12%;
+    background:#fffdf8; border-radius:8px; padding:18px 16px;
+    box-shadow:0 8px 20px rgba(0,0,0,.12);
+    display:flex; align-items:center; justify-content:center;
+    font-family: "Segoe Script","Brush Script MT",cursive;
+    color:#b45a6d; font-size: clamp(13px,2vw,17px); line-height:1.7; text-align:center;
+    opacity:0; transform: translateY(30px);
+    transition: transform .7s ease, opacity .7s ease;
+  }
+  .envelope.open .letter-pop{ opacity:1; transform: translateY(-24px); }
+
+  /* ---------- SCENE 2 : LETTER ---------- */
+  #sc-2{ gap:6px; }
+  .paper{
+    position:relative;
+    width: min(560px,92vw); max-height:80vh; overflow:auto;
+    background:#fffdf8;
+    border:2px dotted #dfa9b7;
+    border-radius:10px;
+    padding: clamp(22px,5vw,44px) clamp(20px,6vw,48px);
+    box-shadow: 0 22px 40px rgba(191,120,140,.35);
+  }
+  .paper .paper-to{
+    text-align:center; font-family:"Segoe Script","Brush Script MT",cursive;
+    color:#c9526b; font-size: clamp(22px,4vw,32px); font-weight:700;
+    margin-bottom:16px; letter-spacing:.5px;
+  }
+  .line{
+    font-family:"Segoe Script","Brush Script MT",cursive;
+    color:#b94a5e; font-size: clamp(16px,2.8vw,22px); line-height:1.9;
+    opacity:0; transform: translateY(12px);
+  }
+  .line.in{ opacity:1; transform:none; transition: opacity .8s ease, transform .8s ease; }
+
+  /* ---------- SCENE 3 : LILY ---------- */
+  #sc-3{ background: radial-gradient(circle at 50% 42%, #fff6e6 0%, #fbeee9 55%, #f7e2ea 100%); }
+  .lily-stage{ width:min(420px,86vw); height:min(420px,86vw); position:relative; display:flex; align-items:flex-end; justify-content:center; }
+  .lily-stage svg{ width:100%; height:auto; }
+  .petal{ transform-origin: 250px 250px; animation: bloom 1.6s cubic-bezier(.25,.9,.3,1.2) forwards; transform: scale(0); }
+  @keyframes bloom{ from{ transform: scale(0);} to{ transform: scale(1);} }
+
+  .wish{
+    font-family:"Segoe Script","Brush Script MT",cursive;
+    font-size: clamp(26px,6vw,52px); font-weight:700; color:#d1677f;
+    text-shadow:0 3px 10px rgba(240,170,185,.6);
+    opacity:0; transform: translateY(24px) scale(.9);
+  }
+  .wish.in{ animation: wishIn 1.4s cubic-bezier(.2,.9,.3,1.15) forwards; }
+  @keyframes wishIn{ to{ opacity:1; transform:translateY(0) scale(1);} }
+
+  /* ---------- SCENE 4 : HEART ---------- */
+  #sc-4{ background: radial-gradient(circle at 50% 45%, #0b0713 0%, #05030a 70%); gap:20px; }
+  .heart-canvas{ position:relative; width:min(470px,94vw); height:430px; margin-bottom:4px; }
+  .heart-canvas svg{ width:100%; height:100%; overflow:visible; }
+  .scribble{
+    fill:none; stroke-linecap:round; stroke-linejoin:round;
+    filter: drop-shadow(0 0 5px #ff2d47) drop-shadow(0 0 16px #ff5a72) drop-shadow(0 0 34px #ff3a55);
+  }
+  .spark{ position:absolute; width:8px; height:8px; border-radius:50%; opacity:0; }
+  .heart-note{
+    font-family:"Segoe Script","Brush Script MT",cursive;
+    font-size: clamp(22px,5.2vw,42px); font-weight:700; color:#ff8a96;
+    text-shadow:0 0 12px rgba(255,90,110,.8), 0 3px 12px rgba(0,0,0,.5);
+    opacity:0; transform: translateY(22px);
+  }
+  .heart-note.in{ animation: noteIn 1.4s cubic-bezier(.2,.9,.3,1.1) forwards; }
+  @keyframes noteIn{ to{ opacity:1; transform: translateY(0);} }
+</style>
+</head>
+<body>
+
+<!-- ARKA PLAN MÜZİĞİ : HTML'in yanına 1.mp3 dosyasını koyduğunda arkada çalar -->
+<audio id="bg" src="1.mp3" loop preload="auto"></audio>
+
+<!-- SCENE 1 : ENVELOPE -->
+<section id="sc-1" class="screen on">
+  <div>
+    <div class="title1">Bir Yeni Mesaj</div>
+    <div class="sub1">(Kalbe tıklar mısın?...) 🤍</div>
+  </div>
+
+  <div class="envelope-wrap">
+    <div class="envelope" id="env">
+      <div class="env-body"></div>
+      <div class="env-crease">
+        <svg viewBox="0 0 420 270" preserveAspectRatio="none">
+          <path d="M210 150 L0 270 L420 270 Z" fill="#ef9fb1"/>
+          <path d="M210 150 L0 270 L0 0 L210 150" fill="rgba(255,255,255,.18)"/>
+          <path d="M210 150 L420 270 L420 0 L210 150" fill="rgba(255,255,255,.14)"/>
+        </svg>
+      </div>
+      <div class="letter-pop">
+        Merhaba güzel insan…<br>Senin için bir şeyler yazdım. 💌
+      </div>
+      <div class="env-flap">
+        <svg viewBox="0 0 420 270" preserveAspectRatio="none">
+          <path d="M0 0 L420 0 L210 150 Z" fill="#f5b9c4" stroke="#ee9cae" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="seal" id="seal">
+        <svg viewBox="0 0 24 24" fill="#ffffff"><path d="M12 21s-7.5-4.9-9.8-8.7C.5 9.7 2.2 6 6 6c2.2 0 3.5 1.2 4 2.6C10.5 7.2 11.8 6 14 6c3.8 0 5.5 3.7 3.8 6.3C15.5 16.1 12 21 12 21z"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 2 : LETTER -->
+<section id="sc-2" class="screen">
+  <div class="paper">
+    <div class="paper-to">Şeyy…</div>
+    <div id="letterBody"></div>
+  </div>
+</section>
+
+<!-- SCENE 3 : LILY -->
+<section id="sc-3" class="screen">
+  <div class="lily-stage" id="lilyStage"></div>
+  <div class="wish" id="wish">Sen iste, ben yaparım.</div>
+</section>
+
+<!-- SCENE 4 : HEART -->
+<section id="sc-4" class="screen">
+  <div class="heart-canvas" id="heartC"></div>
+  <div class="heart-note" id="heartNote">Diğerleri bakar, AKALIN yapar.</div>
+</section>
+
+<script>
+const $ = s => document.querySelector(s);
+function show(id){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ---- LETTER CONTENT (flörtöz, daha yeni tanışıyorsunuz) ---- */
+const lines = [
+  "Bu küçük zarfı açtığına göre… biraz cesaret topladım demektir. 😊",
+  "Şunu söylemek istiyorum: seninle konuşmak, günümün en güzel kısmı olmaya başladı.",
+  "Seni henüz çok iyi tanımıyorum belki ama…",
+  "her mesajında, her gülüşünde içimde bir şeyler kıpırdıyor.",
+  "Seni tanıdıkça kelimeler daha anlamlı, müzik daha güzel geliyor.",
+  "Belki bu bir başlangıç. Umarım yüzünü güldürür. 🌸"
+];
+
+function typeLetters(){
+  const body=$('#letterBody');
+  body.innerHTML='';
+  lines.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='line'; d.textContent=t; body.appendChild(d);
+  });
+  const nodes=[...document.querySelectorAll('.line')];
+  nodes.forEach((n,i)=> setTimeout(()=>n.classList.add('in'), 400 + i*600));
+}
+
+/* ================= LILYUM ================= */
+function buildLily(){
+  const s=$('#lilyStage');
+  const CX=250, CY=250;
+  const pts=[[0,0],[-40,-58],[-52,-120],[-30,-168],[-12,-180],[-2,-188],[12,-184],[52,-120],[40,-58],[0,0]];
+  function petalPath(ang){
+    const a=ang*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+    const R=p=>[CX+(p[0]*cos-p[1]*sin),CY+(p[0]*sin+p[1]*cos)];
+    const r=pts.map(R), f=p=>`${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    return `M${f(r[0])} C${f(r[1])} ${f(r[2])} ${f(r[3])} C${f(r[4])} ${f(r[5])} ${f(r[6])} C${f(r[7])} ${f(r[8])} ${f(r[9])} Z`;
+  }
+  const trumpet=`<path d="M${CX} ${CY+10} C${CX-24} ${CY-4} ${CX-26} ${CY-44} ${CX-10} ${CY-72} C${CX-5} ${CY-80} ${CX+5} ${CY-80} ${CX+10} ${CY-72} C${CX+26} ${CY-44} ${CX+24} ${CY-4} ${CX} ${CY+10} Z" fill="url(#pg2)" stroke="#d294a8" stroke-width="2.4"/>`;
+  function stamen(ang,L){
+    const a=ang*Math.PI/180,x2=CX+Math.sin(a)*L,y2=CY-Math.cos(a)*L;
+    return `<line x1="${CX}" y1="${CY-8}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke="#c77a2e" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="${x2.toFixed(0)}" cy="${y2.toFixed(0)}" rx="4" ry="8" fill="#a85a1c" transform="rotate(${ang} ${x2.toFixed(0)} ${y2.toFixed(0)})"/>`;
+  }
+  s.innerHTML=`
+  <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pg" cx="50%" cy="30%" r="80%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="68%" stop-color="#fef1f5"/><stop offset="100%" stop-color="#f6cdd9"/>
+      </radialGradient>
+      <radialGradient id="pg2" cx="50%" cy="40%" r="75%">
+        <stop offset="0%" stop-color="#fff6f9"/><stop offset="100%" stop-color="#f0bccb"/>
+      </radialGradient>
+      <linearGradient id="st" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c8e6a5"/><stop offset="100%" stop-color="#72a852"/>
+      </linearGradient>
+    </defs>
+    <path d="M${CX} ${CY+110} C ${CX} ${CY+150} ${CX} ${CY+185} ${CX-8} ${CY+238}" stroke="url(#st)" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M${CX-8} ${CY+208} C ${CX-58} ${CY+196} ${CX-74} ${CY+214} ${CX-64} ${CY+246}" stroke="url(#st)" stroke-width="8" fill="#8fc868"/>
+    <path d="M${CX-6} ${CY+224} C ${CX+46} ${CY+210} ${CX+62} ${CY+228} ${CX+52} ${CY+260}" stroke="url(#st)" stroke-width="8" fill="#8fc868"/>
+    <g id="backPetals"></g>
+    <g class="petal" style="animation-delay:.05s">${trumpet}</g>
+    <g id="stamens" style="opacity:0"></g>
+    <g id="frontPetals"></g>
+  </svg>`;
+
+  const bp=$('#backPetals'),fp=$('#frontPetals'),stg=$('#stamens');
+  const backAngles=[-90,-30,-150],frontAngles=[90,30,150];
+  backAngles.forEach((ang,i)=>{
+    bp.insertAdjacentHTML('beforeend',
+      `<g class="petal" style="animation-delay:${i*.2}s">
+        <path d="${petalPath(ang)}" fill="url(#pg2)" stroke="#d294a8" stroke-width="2.2"/>
+        <path d="M${CX} ${CY} Q${CX-30} ${CY-100} ${CX-40} ${CY-200}" fill="none" stroke="#dc9fb2" stroke-width="1.5" opacity=".5"/>
+      </g>`);
+  });
+  frontAngles.forEach((ang,i)=>{
+    fp.insertAdjacentHTML('beforeend',
+      `<g class="petal" style="animation-delay:${.15+i*.24}s">
+        <path d="${petalPath(ang)}" fill="url(#pg)" stroke="#d79aad" stroke-width="2.4"/>
+        <path d="M${CX} ${CY} Q${CX-30} ${CY-100} ${CX-40} ${CY-200}" fill="none" stroke="#e6b3c4" stroke-width="1.5" opacity=".6"/>
+      </g>`);
+  });
+  let stHtml='';[0,60,120,180,240,300].forEach(a=>{stHtml+=stamen(a,86);});
+  stHtml+=`<line x1="${CX}" y1="${CY-8}" x2="${CX}" y2="${CY-120}" stroke="#8fb96f" stroke-width="4" stroke-linecap="round"/><circle cx="${CX}" cy="${CY-124}" r="6" fill="#9cc27a"/>`;
+  stg.innerHTML=stHtml;
+  stg.animate([{opacity:0},{opacity:1}],{duration:900,delay:900,fill:'forwards'});
+  $('#wish').classList.add('in');
+}
+
+/* ================= KALP (karalanmış / el çizimi) ================= */
+function drawHeart(){
+  const c=$('#heartC');
+  c.innerHTML=`<svg viewBox="0 0 420 440" xmlns="http://www.w3.org/2000/svg">
+    <path id="scrib" class="scribble" stroke="#ff3a52" stroke-width="4.5"/>
+  </svg>`;
+  const path=document.getElementById('scrib');
+
+  // paramétrik kalp noktaları + rastgele titreme + üst üste birkaç geçiş = karalama görünümü
+  const cx=210, cy=232, s=8.2;
+  const loops=3;
+  let d='';
+  for(let loop=0;loop<loops;loop++){
+    const sc=1 - loop*0.055;
+    const ox=(loop-1)*2.4, oy=(loop-1)*2.0;
+    const shift=(loop%2)?1:-1; // her geçişte zıt yönde
+    const n=150;
+    for(let i=0;i<=n;i++){
+      const t=i/n*Math.PI*2;
+      let x=16*Math.pow(Math.sin(t),3);
+      let y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+      if(shift<0) t;// (yön zaten nokta sırasıyla belirlenir)
+      const jx=(Math.random()-.5)*7, jy=(Math.random()-.5)*7;
+      const px=(cx + x*s*sc + ox + jx).toFixed(1);
+      const py=(cy - y*s*sc + oy + jy).toFixed(1);
+      d+=(d? (i==0?'M':'L') : 'M') + px+' '+py+' ';
+    }
+  }
+  path.setAttribute('d', d.trim());
+
+  const L=path.getTotalLength();
+  path.style.strokeDasharray=L;
+  path.style.strokeDashoffset=L;
+  path.animate([{strokeDashoffset:L},{strokeDashoffset:0}],
+    {duration:4200, delay:200, fill:'forwards', easing:'cubic-bezier(.4,0,.2,1)'});
+
+  // kalp çizimi bitince alt yazıyı göster
+  setTimeout(()=>{ $('#heartNote').classList.add('in'); }, 4800);
+
+  // kıvılcım/parçacık efekti
+  for(let i=0;i<30;i++){
+    const sp=document.createElement('div'); sp.className='spark'; c.appendChild(sp);
+    const sz=2+Math.random()*5;
+    sp.style.width=sp.style.height=sz+'px';
+    sp.style.background=['#ff4b5f','#ff9aa8','#ffd0d6','#ffd3a0'][i%4];
+    sp.style.left=(210+(Math.random()-.5)*210)+'px';
+    sp.style.top=(232+(Math.random()-.5)*230)+'px';
+    sp.animate([
+      {opacity:0,transform:'scale(.4) translateY(0)'},
+      {opacity:.95,transform:'scale(1) translateY(-10px)'},
+      {opacity:0,transform:'scale(.3) translateY(-40px)'}
+    ],{duration:1100+Math.random()*1500, delay:Math.random()*3200, iterations:Infinity});
+  }
+}
+
+/* ================= ARKA PLAN MÜZİĞİ + BAS TİTREŞİMİ ================= */
+// Tarayıcı dokunma olmadan sesi engeller: ilk dokunuşta arkada başlat.
+const bg = document.getElementById('bg');
+let analyser=null, freq=null, shakeEl=null;
+function initAudio(){
+  if(!bg) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const src = ctx.createMediaElementSource(bg);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    analyser.connect(ctx.destination);
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    bg.play().catch(()=>{});
+  }catch(e){ bg.play().catch(()=>{}); }
+}
+const startMusic = ()=>{
+  if(bg){
+    bg.volume = 0.5;
+    if(!analyser) initAudio();          // ilk dokunuşta sesi + analizi başlat
+    else if(bg.paused) bg.play().catch(()=>{});
+  }
+  document.removeEventListener('pointerdown', startMusic);
+};
+document.addEventListener('pointerdown', startMusic);
+
+// BAS'a göre ekran titreşimi: düşük frekans (bas) yüksekse ekran orantılı sallanır.
+function vibrationLoop(){
+  const active = document.querySelector('.screen.on');
+  if(active) shakeEl = active;
+  if(analyser && shakeEl){
+    analyser.getByteFrequencyData(freq);
+    // bas bantları (ilk ~16 bin) ortalaması -> 0..1
+    let sum=0, n=16;
+    for(let i=1;i<=n;i++) sum+=freq[i];
+    const bass = sum/(n*255);
+    const amp = bass*bass*9;            // kare -> sert vuruşlarda daha çok (max ~9px)
+    const s = 1 + bass*0.018;
+    const dx = (Math.random()-.5)*amp;
+    const dy = (Math.random()-.5)*amp;
+    shakeEl.style.transform = active && active.classList.contains('on') ? `translate(${dx}px, ${dy}px) scale(${s})` : '';
+  }
+  requestAnimationFrame(vibrationLoop);
+}
+vibrationLoop();
+
+/* ================= OTOMATİK AKIŞ ================= */
+const LETTER_AT   = 2500;                 // mektup sahnesi başlangıcı
+const LILY_AT     = 2500 + 400 + 600*lines.length + 1800;  // son satırdan kısa süre sonra çiçek
+const HEART_AT    = LILY_AT + 6200;       // çiçekten sonra kalp
+function playAll(){
+  setTimeout(()=> document.getElementById('env').classList.add('open'), 900);
+  setTimeout(()=>{ show('sc-2'); typeLetters(); }, LETTER_AT);
+  setTimeout(()=>{ show('sc-3'); buildLily(); }, LILY_AT);
+  setTimeout(()=>{ show('sc-4'); drawHeart(); }, HEART_AT);
+}
+playAll();
+
+// kullanıcı sabırsızsa tıklayarak bir sonraki sahneye geçebilir (otomatik akışı bozmaz)
+let idx=0;
+document.addEventListener('click',(e)=>{
+  if(e.target.closest('#env') && !document.getElementById('env').classList.contains('open')){
+    document.getElementById('env').classList.add('open');
+  }
+});
+</script>
+</body>
+</html>
